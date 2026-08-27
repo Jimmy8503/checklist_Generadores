@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revisión Diaria de Operador - Generadores</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+  :root{
+    --bg: #17191c;
+    --panel: #212429;
+    --panel-alt: #2a2e35;
+    --line: #383d46;
+    --yellow: #f5b700;
+    --yellow-dim: #7a5c05;
+    --green: #4c9a5a;
+    --green-dim: #2c3b2d;
+    --red: #d6483c;
+    --red-dim: #402828;
+    --text: #ece9e2;
+    --text-muted: #969ca6;
+    --radius: 10px;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 60px;
+  }
+
+  .wrap{ max-width: 640px; margin: 0 auto; padding: 18px 16px 40px; }
+
+  .stripe{
+    height: 8px;
+    margin: 26px 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--yellow) 0px, var(--yellow) 12px,
+      #1a1a1a 12px, #1a1a1a 24px
+    );
+    border-radius: 3px;
+    opacity: 0.9;
+  }
+
+  .nameplate{
+    background: var(--panel);
+    border: 2px solid var(--yellow-dim);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .nameplate .label{
+    font-family:'Oswald', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .nameplate .code{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight:700;
+    color: var(--yellow);
+    letter-spacing: 0.03em;
+  }
+  .nameplate .equipo-nombre{
+    font-family:'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+  select#equipo{
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 14px;
+  }
+
+  h1{
+    font-family:'Oswald', sans-serif;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-size: 26px;
+    margin: 20px 0 4px;
+    color: var(--text);
+  }
+  .subtitle{
+    color: var(--text-muted);
+    font-size: 13.5px;
+    line-height: 1.5;
+    margin-bottom: 4px;
+  }
+  .nota{
+    background: var(--panel-alt);
+    border-left: 3px solid var(--yellow);
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+    border-radius: 4px;
+    margin-top: 14px;
+  }
+
+  .meta-row{
+    display:flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .meta-field{ flex:1; min-width: 140px; }
+  .meta-field label{
+    display:block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    font-family:'Oswald', sans-serif;
+  }
+  .meta-field input, .meta-field select{
+    width:100%;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+  }
+  .meta-field input[readonly]{
+    background: var(--panel-alt);
+    color: var(--text-muted);
+    cursor: default;
+  }
+  .meta-field input:focus, .meta-field select:focus, select#equipo:focus{
+    outline: 2px solid var(--yellow);
+    outline-offset: 1px;
+  }
+
+  .section-title{
+    font-family:'Oswald', sans-serif;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 18px;
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    color: var(--text);
+  }
+  .section-sub{
+    font-size: 12.5px;
+    color: var(--text-muted);
+    font-family:'Inter', sans-serif;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 400;
+  }
+
+  /* Consumibles table */
+  .consumibles{
+    margin-top: 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .consumibles-row{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+  .consumibles-row:last-child{ border-bottom: none; }
+  .consumibles-row .nombre{
+    font-size: 13.5px;
+    font-weight: 600;
+    flex: 1;
+  }
+  .consumibles-row input{
+    width: 90px;
+    background: var(--panel-alt);
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 14px;
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .consumibles-row input:focus{ outline: 2px solid var(--yellow); outline-offset: 1px; }
+  .consumibles-row .unidad{
+    font-size: 12px;
+    color: var(--text-muted);
+    width: 24px;
+  }
+
+  /* Condiciones list */
+  .cond-item{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-top: 10px;
+  }
+  .cond-top{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .cond-text{
+    flex:1;
+    font-size: 14px;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+  .toggle-group{
+    display:flex;
+    gap:6px;
+    flex-shrink:0;
+  }
+  .toggle-btn{
+    border: 1px solid var(--line);
+    background: var(--panel-alt);
+    color: var(--text-muted);
+    font-family:'Oswald', sans-serif;
+    font-weight: 600;
+    font-size: 12.5px;
+    letter-spacing: 0.05em;
+    padding: 9px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    min-width: 52px;
+  }
+  .toggle-btn:hover{ border-color: var(--yellow-dim); }
+  .toggle-btn.active-ok{
+    background: var(--green-dim);
+    color: #a4d9ac;
+    border-color: var(--green);
+  }
+  .toggle-btn.active-bad{
+    background: var(--red-dim);
+    color: #f0a9a2;
+    border-color: var(--red);
+  }
+  .cond-obs{
+    width: 100%;
+    margin-top: 10px;
+    background: var(--panel-alt);
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+  }
+  .cond-obs:focus{ outline: 2px solid var(--yellow); outline-offset: 1px; }
+
+  textarea{
+    width:100%;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: var(--radius);
+    padding: 12px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    min-height: 90px;
+    resize: vertical;
+    margin-top: 10px;
+  }
+  textarea:focus{ outline: 2px solid var(--yellow); outline-offset: 1px; }
+
+  .anomalia-banner{
+    background: var(--red-dim);
+    border: 1px solid var(--red);
+    color: #f0a9a2;
+    font-family:'Oswald', sans-serif;
+    font-size: 12.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align:center;
+    padding: 10px;
+    border-radius: 8px;
+    margin-top: 24px;
+  }
+
+  .submit-btn{
+    width:100%;
+    background: var(--yellow);
+    color: #1a1a1a;
+    border: none;
+    font-family:'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 15px;
+    border-radius: var(--radius);
+    margin-top: 22px;
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+  .submit-btn:hover{ filter: brightness(1.08); }
+  .submit-btn:disabled{ opacity: 0.5; cursor: default; }
+
+  .status-msg{
+    text-align:center;
+    font-size: 13.5px;
+    margin-top: 12px;
+    min-height: 18px;
+  }
+  .status-msg.ok{ color: #a4d9ac; }
+  .status-msg.err{ color: #f0a9a2; }
+
+  .footer-note{
+    text-align:center;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    margin-top: 34px;
+    line-height: 1.6;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="nameplate">
+    <div>
+      <div class="label">Equipo</div>
+      <div class="code" id="equipoDisplay">— seleccionar —</div>
+      <div class="equipo-nombre" id="equipoNombre"></div>
+    </div>
+    <select id="equipo"></select>
+  </div>
+
+  <h1>Revisión diaria de operador</h1>
+  <div class="subtitle">Checklist previo al uso del equipo. Complete cada condición antes de iniciar la actividad.</div>
+  <div class="nota">Antes de iniciar la actividad realice este Check List para garantizar que el equipo se puede utilizar.</div>
+
+  <div class="meta-row">
+    <div class="meta-field">
+      <label>Operador</label>
+      <input type="text" id="operador" placeholder="Nombre completo">
+    </div>
+    <div class="meta-field">
+      <label>Fecha</label>
+      <input type="text" id="fecha" readonly>
+    </div>
+    <div class="meta-field">
+      <label>Turno</label>
+      <select id="turno">
+        <option value="">Seleccionar</option>
+        <option value="Primer turno">Primer turno</option>
+        <option value="Segundo turno">Segundo turno</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="meta-row">
+    <div class="meta-field">
+      <label>Horómetro (lectura)</label>
+      <input type="text" id="horometro" placeholder="Lectura horómetro">
+    </div>
+  </div>
+
+  <div class="stripe"></div>
+
+  <div class="section-title">Consumibles
+    <span class="section-sub">Cantidad utilizada</span>
+  </div>
+  <div class="consumibles" id="consumibles"></div>
+
+  <div class="stripe"></div>
+
+  <div class="section-title">Condiciones a evaluar
+    <span class="section-sub">¿Está bien?</span>
+  </div>
+  <div id="condiciones"></div>
+
+  <div class="anomalia-banner">Reportar anomalía detectada a jefe inmediato</div>
+
+  <div class="section-title" style="margin-top:24px;">Comentarios / reporte de fallas</div>
+  <textarea id="comentarios" placeholder="Describa cualquier falla u observación..."></textarea>
+
+  <button class="submit-btn" id="submitBtn">Guardar revisión</button>
+  <div class="status-msg" id="statusMsg"></div>
+  <div class="footer-note" id="downloadNote">Al guardar, se descarga un archivo de respaldo y se abre tu correo con los datos listos para enviar a mantenimiento@zeomex.com.mx.</div>
+</div>
+
+<script>
+const EQUIPOS = ["GE01-PT-ST","GE02-PT-ST","GE03-PT-ST","GE04-MN-ST"];
+
+const EQUIPO_NOMBRES = {
+  "GE01-PT-ST": "Generador Detroit 6V92T (300 kW Stand-by)",
+  "GE02-PT-ST": "Generador del Molino Malla 200",
+  "GE03-PT-ST": "Motor Estacionario Eléctrico — Patio (Generador de Encostaladora)",
+  "GE04-MN-ST": "Generador a Gasolina EVANZ"
+};
+
+const CONSUMIBLES = [
+  { id: "aceite_20w50", nombre: "Aceite 20W-50", unidad: "L" },
+  { id: "anticongelante", nombre: "Anticongelante", unidad: "L" },
+  { id: "diesel", nombre: "Diesel", unidad: "L" }
+];
+
+const CONDICIONES = [
+  { texto: "Limpieza general", lectura: false },
+  { texto: "Voltaje de batería 12 a 14 V", lectura: true, placeholder: "Voltaje medido" },
+  { texto: "Sistema de apagado/arranque", lectura: false },
+  { texto: "Tubo de escape", lectura: false },
+  { texto: "Radiador y nivel de anticongelante", lectura: false },
+  { texto: "Ventilador de radiador", lectura: false },
+  { texto: "Ruidos extraños", lectura: false },
+  { texto: "Turbo alimentador", lectura: false },
+  { texto: "Bandas", lectura: false },
+  { texto: "Alternador", lectura: false },
+  { texto: "Marcha", lectura: false },
+  { texto: "Amperímetro / escriba lectura", lectura: true, placeholder: "Lectura amperímetro" },
+  { texto: "Voltímetro / escriba lectura", lectura: true, placeholder: "Lectura voltímetro" },
+  { texto: "Nivel de aceite", lectura: false },
+  { texto: "Nivel de diesel", tipo: "select", opciones: ["1/4", "1/2", "3/4", "Tanque lleno"] },
+  { texto: "Flujómetro diesel / escriba lectura", lectura: true, placeholder: "Lectura flujómetro" },
+  { texto: "Extintor", lectura: false }
+];
+
+let stateCondiciones = new Array(CONDICIONES.length).fill(null);
+
+
+function getParam(name){
+  const params = new URLSearchParams(window.location.search);
+  return params.get(name);
+}
+
+function initEquipoSelect(){
+  const sel = document.getElementById('equipo');
+  EQUIPOS.forEach(code => {
+    const opt = document.createElement('option');
+    opt.value = code;
+    opt.textContent = code;
+    sel.appendChild(opt);
+  });
+  const paramCode = getParam('equipo');
+  if(paramCode && EQUIPOS.includes(paramCode.toUpperCase())){
+    sel.value = paramCode.toUpperCase();
+  }
+  updateNameplate();
+  sel.addEventListener('change', updateNameplate);
+}
+
+function updateNameplate(){
+  const sel = document.getElementById('equipo');
+  document.getElementById('equipoDisplay').textContent = sel.value || '— seleccionar —';
+  document.getElementById('equipoNombre').textContent = sel.value ? (EQUIPO_NOMBRES[sel.value] || '') : '';
+}
+
+function renderConsumibles(){
+  const container = document.getElementById('consumibles');
+  container.innerHTML = '';
+  CONSUMIBLES.forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'consumibles-row';
+    row.innerHTML = `
+      <div class="nombre">${c.nombre}</div>
+      <input type="number" min="0" step="0.5" id="cons_${c.id}" placeholder="0">
+      <div class="unidad">${c.unidad}</div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function renderCondiciones(){
+  const container = document.getElementById('condiciones');
+  container.innerHTML = '';
+  CONDICIONES.forEach((cond, idx) => {
+    const box = document.createElement('div');
+    box.className = 'cond-item';
+
+    const top = document.createElement('div');
+    top.className = 'cond-top';
+
+    const txt = document.createElement('div');
+    txt.className = 'cond-text';
+    txt.textContent = cond.texto;
+
+    const group = document.createElement('div');
+    group.className = 'toggle-group';
+
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'toggle-btn';
+    okBtn.textContent = 'OK';
+
+    const badBtn = document.createElement('button');
+    badBtn.type = 'button';
+    badBtn.className = 'toggle-btn';
+    badBtn.textContent = 'NO';
+
+    function refresh(){
+      okBtn.classList.toggle('active-ok', stateCondiciones[idx] === 'ok');
+      badBtn.classList.toggle('active-bad', stateCondiciones[idx] === 'bad');
+    }
+
+    okBtn.addEventListener('click', () => { stateCondiciones[idx] = (stateCondiciones[idx]==='ok') ? null : 'ok'; refresh(); });
+    badBtn.addEventListener('click', () => { stateCondiciones[idx] = (stateCondiciones[idx]==='bad') ? null : 'bad'; refresh(); });
+
+    group.appendChild(okBtn);
+    group.appendChild(badBtn);
+    top.appendChild(txt);
+    top.appendChild(group);
+    box.appendChild(top);
+
+    let obs;
+    if(cond.tipo === 'select'){
+      obs = document.createElement('select');
+      obs.className = 'cond-obs';
+      obs.id = `obs_${idx}`;
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = 'Seleccionar nivel';
+      obs.appendChild(emptyOpt);
+      cond.opciones.forEach(op => {
+        const o = document.createElement('option');
+        o.value = op;
+        o.textContent = op;
+        obs.appendChild(o);
+      });
+    }else{
+      obs = document.createElement('input');
+      obs.type = 'text';
+      obs.className = 'cond-obs';
+      obs.id = `obs_${idx}`;
+      obs.placeholder = cond.lectura ? cond.placeholder : 'Observaciones (opcional)';
+    }
+    box.appendChild(obs);
+
+    container.appendChild(box);
+    refresh();
+  });
+}
+
+function todayISO(){
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+const CORREO_MANTENIMIENTO = 'mantenimiento@zeomex.com.mx';
+
+function construirLineas(record){
+  const lineas = [];
+  lineas.push('REVISIÓN DIARIA DE OPERADOR - GENERADORES');
+  lineas.push('===========================================');
+  lineas.push(`Equipo: ${record.equipo}`);
+  lineas.push(`Operador: ${record.operador}`);
+  lineas.push(`Fecha: ${record.fecha}`);
+  lineas.push(`Turno: ${record.turno || '-'}`);
+  lineas.push(`Horómetro: ${record.horometro || '-'}`);
+  lineas.push('');
+  lineas.push('CONSUMIBLES');
+  record.consumibles.forEach(c => {
+    lineas.push(`- ${c.nombre}: ${c.cantidad || '0'} ${c.unidad}`);
+  });
+  lineas.push('');
+  lineas.push('CONDICIONES A EVALUAR (¿Está bien?)');
+  record.condiciones.forEach(c => {
+    const estado = c.estado === 'ok' ? 'OK' : (c.estado === 'bad' ? 'NO' : 'SIN REVISAR');
+    const obs = c.observacion ? ` — ${c.observacion}` : '';
+    lineas.push(`- [${estado}] ${c.texto}${obs}`);
+  });
+  lineas.push('');
+  lineas.push('COMENTARIOS / REPORTE DE FALLAS');
+  lineas.push(record.comentarios || '(sin comentarios)');
+  return lineas;
+}
+
+function abrirCorreo(record){
+  const asunto = `Checklist generador - ${record.equipo} - ${record.fecha}`;
+  const cuerpo = construirLineas(record).join('\n');
+  const mailtoUrl = `mailto:${CORREO_MANTENIMIENTO}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+  window.location.href = mailtoUrl;
+}
+
+function descargarRespaldo(record){
+  const contenido = construirLineas(record).join('\n');
+  const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const fechaArchivo = record.fecha.replace(/\//g, '-');
+  const nombreArchivo = `checklist_${record.equipo}_${fechaArchivo}_${record.operador.replace(/\s+/g,'_')}.txt`;
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombreArchivo;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+async function submitChecklist(){
+  const btn = document.getElementById('submitBtn');
+  const statusMsg = document.getElementById('statusMsg');
+  const equipo = document.getElementById('equipo').value;
+  const operador = document.getElementById('operador').value.trim();
+
+  if(!equipo){
+    statusMsg.textContent = 'Selecciona un equipo antes de guardar.';
+    statusMsg.className = 'status-msg err';
+    return;
+  }
+  if(!operador){
+    statusMsg.textContent = 'Escribe el nombre del operador.';
+    statusMsg.className = 'status-msg err';
+    return;
+  }
+
+  const record = {
+    equipo,
+    operador,
+    fecha: document.getElementById('fecha').value || todayISO(),
+    turno: document.getElementById('turno').value.trim(),
+    horometro: document.getElementById('horometro').value.trim(),
+    consumibles: CONSUMIBLES.map(c => ({
+      nombre: c.nombre,
+      unidad: c.unidad,
+      cantidad: document.getElementById(`cons_${c.id}`).value.trim()
+    })),
+    condiciones: CONDICIONES.map((c, i) => ({
+      texto: c.texto,
+      estado: stateCondiciones[i],
+      observacion: document.getElementById(`obs_${i}`).value.trim()
+    })),
+    flags: stateCondiciones.filter(s => s === 'bad').length,
+    comentarios: document.getElementById('comentarios').value.trim()
+  };
+
+  btn.disabled = true;
+  statusMsg.textContent = 'Preparando...';
+  statusMsg.className = 'status-msg';
+
+  try{
+    statusMsg.textContent = record.flags > 0
+      ? 'Revisión lista. Se detectaron anomalías — reporte a su jefe inmediato.'
+      : 'Revisión lista. Se guardó el respaldo y se abrió tu correo.';
+    statusMsg.className = 'status-msg ok';
+    descargarRespaldo(record);
+    abrirCorreo(record);
+  }catch(err){
+    statusMsg.textContent = 'Error al preparar la revisión. Intenta de nuevo.';
+    statusMsg.className = 'status-msg err';
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('fecha').value = todayISO();
+initEquipoSelect();
+renderConsumibles();
+renderCondiciones();
+document.getElementById('submitBtn').addEventListener('click', submitChecklist);
+</script>
+</body>
+</html>
